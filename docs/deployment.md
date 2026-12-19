@@ -73,7 +73,7 @@ Every pull request and push to `develop` or `master`, as well as every `v*` tag,
 7. `TEST_DATABASE_URL=postgres://library:library@localhost:5432/library_test npm test` (core grading, source parsers, 5-gate non-destructive suite, and full end-to-end pipeline on Postgres)
 8. `npm run build:web` (production Next.js build)
 
-All steps must pass before a pull request is merged. In `.github/workflows/worker.yml`, `npm run db:verify-safe` and `npm run db:backup` (with artifact upload) always execute immediately before `npm run db:migrate`.
+All steps must pass before a pull request is merged. In `.github/workflows/worker.yml`, `npm run db:verify-safe` and `npm run db:backup` (with artifact upload) always execute immediately before `npm run db:migrate` whenever a `push` to `master`, manual `run_maintenance` dispatch, or pending migration is detected; scheduled and web-dispatched runs with an up-to-date schema drain the queue directly to conserve Neon quota.
 
 ## Running locally
 
@@ -99,7 +99,7 @@ flowchart LR
   user["Reader / Browser"] --> vercel["Vercel (@lib/web)"]
   vercel -- "SQL read + enqueue job" --> neon[("Neon Postgres 16")]
   vercel -. "optional workflow_dispatch" .-> gha["GitHub Actions (worker.yml)"]
-  gha -- "npm run drain:worker (every 15m or on dispatch)" --> neon
+  gha -- "npm run drain:worker (every 6h or on dispatch)" --> neon
 ```
 
 ### Step 1: Database — Neon (Free Tier)
@@ -114,7 +114,7 @@ flowchart LR
 
 ### Step 2: Background Worker — GitHub Actions (`.github/workflows/worker.yml`)
 
-The workflow in `.github/workflows/worker.yml` runs on `workflow_dispatch` (on-demand) and every 15 minutes (`schedule`), executing `npm run drain:worker` until the `jobs` queue is empty and then exiting cleanly.
+The workflow in `.github/workflows/worker.yml` runs on `workflow_dispatch` (on-demand), on `push` to `master`, and every 6 hours (`schedule`: `0 */6 * * *`), executing `npm run drain:worker` until the `jobs` queue is empty and then exiting cleanly. To conserve Neon Free Tier compute and egress quota, `db:verify-safe`, `db:backup`, `db:migrate`, and `db:seed` run only on `push` to `master`, manual `workflow_dispatch` with `run_maintenance: true`, or when `db:check-pending` detects unapplied SQL migrations (in which case backup and migrations run before draining, without re-seeding).
 
 In your GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
 

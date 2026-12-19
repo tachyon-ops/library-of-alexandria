@@ -457,4 +457,21 @@ describe.skipIf(!url)("Gates 3, 4 & 5 (Live Postgres): Snapshot Preservation, UP
       await rm(tempDir, { recursive: true, force: true });
     }
   });
+
+  it("detects pending migrations read-only via listPendingMigrations", async () => {
+    await repo.resetLocalTestSchema(sql, url);
+
+    const beforeMigrate = await repo.listPendingMigrations(sql);
+    expect(beforeMigrate.length).toBeGreaterThanOrEqual(5);
+    expect(beforeMigrate[0]).toBe("0001_init.sql");
+
+    await repo.migrate(sql);
+    expect(await repo.listPendingMigrations(sql)).toEqual([]);
+
+    await repo.rollbackLastMigration(sql);
+    expect(await repo.listPendingMigrations(sql)).toEqual(["0005_retry_rate_limited_jobs.sql"]);
+
+    await repo.migrate(sql);
+    expect(await repo.listPendingMigrations(sql)).toEqual([]);
+  });
 });
