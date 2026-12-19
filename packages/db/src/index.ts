@@ -4,7 +4,7 @@ export { ECONOMICS_FINANCE_DOSSIERS } from "./economics-finance-dossiers";
 export { FERTILITY_SEED_DOSSIERS } from "./fertility-dossiers";
 export { LONGEVITY_SEED_DOSSIERS } from "./longevity-dossiers";
 export { MATH_SEED_DOSSIERS } from "./math-dossiers";
-export { migrate } from "./migrate";
+export { listPendingMigrations, migrate } from "./migrate";
 export { PHYSICS_CLASSICAL_DOSSIERS } from "./physics-classical-dossiers";
 export { PHYSICS_FRONTIER_GRAVITY_DOSSIERS } from "./physics-frontier-gravity-dossiers";
 export { PHYSICS_GRAVITY_STRING_DOSSIERS } from "./physics-gravity-string-dossiers";
